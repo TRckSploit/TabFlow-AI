@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Tab Auto Grouper",
+  "name": "TabFlow — Smart Tab Grouper",
   "version": "2.0",
-  "description": "Smart tab management: auto-group by hostname, detect duplicates, stale tab cleanup, focus mode, redirect-aware grouping & more",
+  "description": "Auto-group Chrome tabs by hostname, detect duplicates, focus mode, stale tab cleanup, redirect-aware SSO grouping, memory monitor & more",
   "permissions": [
     "tabs",
     "tabGroups",

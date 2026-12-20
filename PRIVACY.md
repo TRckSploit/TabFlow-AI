@@ -1,10 +1,10 @@
-# Privacy Policy — Tab Auto Grouper
+# Privacy Policy — TabFlow
 
 **Last updated:** December 20, 2024
 
 ## Data Collection
 
-Tab Auto Grouper does **not** collect, store, or transmit any personal data. All processing happens entirely within your browser.
+TabFlow does **not** collect, store, or transmit any personal data. All processing happens entirely within your browser.
 
 ## What the extension accesses
 
