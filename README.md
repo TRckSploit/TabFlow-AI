@@ -99,7 +99,7 @@ You have 50+ tabs open. Some are work, some are personal, some are that recipe y
 
 ### From Source (Developer Mode)
 ```bash
-git clone https://github.com/TRckSploit/TabFlow.git
+git clone https://github.com/TRckSploit/TabFlow-AI.git
 ```
 1. Open Chrome → `chrome://extensions`
 2. Enable **Developer mode** (top right toggle)
