@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 420px;
+      max-height: 600px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+      background: linear-gradient(135deg, #667eea11 0%, #764ba211 100%), #f0f2f8;
+      color: #1e1e2e;
+      padding: 14px;
+      overflow-y: auto;
+    }
+    h1 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 12px 14px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(102,126,234,0.3);
+    }
+    h1 span { font-size: 18px; }
+    .stats {
+      font-size: 11px;
+      color: rgba(255,255,255,0.75);
+      margin-left: auto;
+      font-weight: 400;
+    }
+    .section {
+      background: #fff;
+      border: 1px solid #e2e5f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      box-shadow: 0 2px 8px rgba(102,126,234,0.06);
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header-actions {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .small-btn {
+      font-size: 10px;
+      padding: 4px 10px;
+      border: 1px solid #dde0ea;
+      border-radius: 6px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #f8f9ff, #f0f2f8);
+      color: #4a4e69;
+      transition: .15s;
+      font-weight: 500;
+    }
+    .small-btn:hover { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border-color: transparent; }
+    .small-btn.danger:hover { background: linear-gradient(135deg, #e94560, #c23152); color: #fff; border-color: transparent; }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+    }
+    .toggle-label { font-size: 12px; color: #4a4e69; }
+    .toggle {
+      position: relative;
+      width: 36px;
+      height: 20px;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #d1d5e0;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: .2s;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: .2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .toggle input:checked + .slider { background: linear-gradient(135deg, #667eea, #764ba2); }
+    .toggle input:checked + .slider::before { transform: translateX(16px); }
+    button {
+      width: 100%;
+      padding: 8px;
+      border: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .15s;
+      margin-bottom: 4px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(102,126,234,0.3);
+    }
+    .btn-primary:hover { box-shadow: 0 4px 15px rgba(102,126,234,0.4); transform: translateY(-1px); }
+    .btn-secondary {
+      background: linear-gradient(135deg, #f8f9ff, #f0f2f8);
+      color: #4a4e69;
+      border: 1px solid #dde0ea;
+    }
+    .btn-secondary:hover { background: linear-gradient(135deg, #e8eaff, #e0e2f0); }
+    .search-input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #dde0ea;
+      border-radius: 8px;
+      background: #f8f9ff;
+      color: #1e1e2e;
+      font-size: 12px;
+      outline: none;
+      margin-bottom: 4px;
+    }
+    .search-input:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.15); }
+    .search-input::placeholder { color: #9ca3b8; }
+
+    .groups-list { max-height: 300px; overflow-y: auto; }
+    .group-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 4px;
+      border-bottom: 1px solid #f0f2f8;
+      border-radius: 6px;
+    }
+    .group-row:hover { background: linear-gradient(135deg, #667eea08, #764ba208); }
+    .group-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+    }
+    .group-info { flex: 1; min-width: 0; }
+    .group-name {
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #1e1e2e;
+    }
+    .group-meta { font-size: 10px; color: #9ca3b8; }
+    .group-badge {
+      font-size: 10px;
+      background: linear-gradient(135deg, #667eea15, #764ba215);
+      color: #667eea;
+      padding: 2px 6px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      font-weight: 600;
+      border: 1px solid #667eea30;
+    }
+    .group-actions { display: flex; gap: 3px; flex-shrink: 0; }
+    .g-btn {
+      font-size: 10px;
+      padding: 3px 6px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: transparent;
+      color: #9ca3b8;
+      transition: .15s;
+      font-weight: 500;
+    }
+    .g-btn:hover { background: #f0f2f8; color: #1e1e2e; }
+    .g-btn.go:hover { color: #059669; background: #ecfdf5; }
+    .g-btn.collapse:hover { color: #d97706; background: #fffbeb; }
+    .g-btn.close:hover { color: #e94560; background: #fff0f3; }
+    .group-expand {
+      cursor: pointer; font-size: 10px; color: #9ca3b8;
+      width: 14px; text-align: center; flex-shrink: 0; user-select: none;
+    }
+    .group-expand:hover { color: #667eea; }
+    .group-tab-list {
+      margin-left: 24px;
+      border-left: 2px solid #667eea30;
+      padding-left: 6px;
+      margin-bottom: 4px;
+    }
+    .group-tab-item {
+      display: flex; align-items: center; gap: 5px;
+      padding: 3px 4px; font-size: 11px; border-radius: 4px;
+    }
+    .group-tab-item:hover { background: #f8f9ff; }
+    .gtab-go { color: #9ca3b8; font-size: 9px; cursor: pointer; padding: 1px 4px; border-radius: 3px; }
+    .gtab-go:hover { color: #059669; background: #ecfdf5; }
+    .gtab-close { color: #9ca3b8; font-size: 12px; cursor: pointer; padding: 1px 4px; border-radius: 3px; }
+    .gtab-close:hover { color: #e94560; background: #fff0f3; }
+
+    .tabs-list { max-height: 200px; overflow-y: auto; }
+    .tab-item {
+      display: flex; align-items: center; gap: 5px;
+      padding: 4px; font-size: 11px; border-radius: 4px;
+    }
+    .tab-item:hover { background: #f8f9ff; }
+    .tab-favicon { width: 12px; height: 12px; flex-shrink: 0; border-radius: 2px; }
+    .tab-title {
+      flex: 1; white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; color: #4a4e69;
+    }
+    .tab-close, .tab-switch {
+      cursor: pointer; padding: 1px 4px; border-radius: 3px; flex-shrink: 0;
+    }
+    .tab-switch { color: #9ca3b8; font-size: 9px; }
+    .tab-switch:hover { color: #059669; background: #ecfdf5; }
+    .tab-close { color: #9ca3b8; font-size: 12px; }
+    .tab-close:hover { color: #e94560; background: #fff0f3; }
+    .merge-row { display: flex; align-items: center; gap: 4px; }
+    .select-input {
+      flex: 1; padding: 5px 8px;
+      border: 1px solid #dde0ea; border-radius: 6px;
+      background: #f8f9ff; color: #1e1e2e;
+      font-size: 11px; outline: none; min-width: 0;
+    }
+    .select-input:focus { border-color: #667eea; }
+    .rules-hint { font-size: 10px; color: #9ca3b8; margin-bottom: 6px; }
+    .rule-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 4px; border-bottom: 1px solid #f0f2f8; font-size: 11px;
+    }
+    .rule-name { font-weight: 600; color: #667eea; }
+    .rule-domains { flex: 1; color: #9ca3b8; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rule-del { color: #9ca3b8; cursor: pointer; padding: 2px 4px; border-radius: 3px; }
+    .rule-del:hover { color: #e94560; background: #fff0f3; }
+    .closed-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 4px; border-bottom: 1px solid #f0f2f8; border-radius: 4px;
+    }
+    .closed-item:hover { background: #f8f9ff; }
+    .closed-title { flex: 1; font-size: 12px; font-weight: 500; color: #1e1e2e; }
+    .closed-meta { font-size: 10px; color: #9ca3b8; }
+    .restore-btn {
+      font-size: 10px; padding: 3px 8px; border: none; border-radius: 4px;
+      cursor: pointer; background: linear-gradient(135deg, #059669, #047857); color: #fff; font-weight: 600;
+    }
+    .restore-btn:hover { box-shadow: 0 2px 8px rgba(5,150,105,0.3); }
+    .status { font-size: 11px; color: #9ca3b8; text-align: center; padding: 6px 0; }
+    .status.success { color: #059669; }
+
+    .dup-item {
+      display: flex; align-items: center; gap: 5px; padding: 5px 4px;
+      border-bottom: 1px solid #f0f2f8; font-size: 11px;
+    }
+    .dup-item:hover { background: #fff0f3; }
+    .dup-count-badge {
+      font-size: 9px; background: linear-gradient(135deg, #e94560, #c23152); color: #fff; padding: 1px 6px;
+      border-radius: 8px; flex-shrink: 0; font-weight: 600;
+    }
+    .stale-item {
+      display: flex; align-items: center; gap: 5px; padding: 4px;
+      border-bottom: 1px solid #f0f2f8; font-size: 11px;
+    }
+    .stale-item:hover { background: #fffbeb; }
+    .stale-days { font-size: 9px; color: #d97706; flex-shrink: 0; font-weight: 600; background: #fffbeb; padding: 1px 5px; border-radius: 6px; }
+    .ws-item {
+      display: flex; align-items: center; gap: 6px; padding: 6px 4px;
+      border-bottom: 1px solid #f0f2f8; border-radius: 4px;
+    }
+    .ws-item:hover { background: #f8f9ff; }
+    .ws-name { flex: 1; font-size: 12px; font-weight: 500; color: #1e1e2e; }
+    .ws-meta { font-size: 10px; color: #9ca3b8; }
+    .ws-actions { display: flex; gap: 3px; }
+    .analytics-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px;
+    }
+    .stat-card {
+      background: linear-gradient(135deg, #f8f9ff, #f0f2f8);
+      border: 1px solid #e2e5f0;
+      border-radius: 10px; padding: 10px; text-align: center;
+    }
+    .stat-card:nth-child(1) .stat-value { color: #667eea; }
+    .stat-card:nth-child(2) .stat-value { color: #764ba2; }
+    .stat-card:nth-child(3) .stat-value { color: #e94560; }
+    .stat-card:nth-child(4) .stat-value { color: #d97706; }
+    .stat-value { font-size: 20px; font-weight: 700; }
+    .stat-label { font-size: 9px; color: #9ca3b8; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+    .focus-banner {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #e94560 100%);
+      border-radius: 12px; padding: 16px; text-align: center; display: none;
+      box-shadow: 0 4px 20px rgba(102,126,234,0.35);
+    }
+    .focus-banner.active { display: block; }
+    .focus-title { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.9); }
+    .focus-timer { font-size: 28px; font-weight: 700; color: #fff; margin: 6px 0; font-family: 'SF Mono', monospace; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+    .mem-bar { height: 6px; border-radius: 3px; background: #e2e5f0; margin-top: 3px; }
+    .mem-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #c5c9d6; border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: #667eea; }
+  </style>
+</head>
+<body>
+  <h1>
+    <span>⚡</span> Tab Auto Grouper
+    <span class="stats" id="stats"></span>
+  </h1>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Group Manager</span>
+      <div class="header-actions">
+        <button class="small-btn" id="collapseAll" title="Free up tab bar space">Collapse All</button>
+        <button class="small-btn" id="expandAll">Expand All</button>
+      </div>
+    </div>
+    <input type="text" id="groupSearch" placeholder="Search groups..." class="search-input">
+    <div class="groups-list" id="groupsList">
+      <div class="status">Loading...</div>
+    </div>
+  </div>
+
+  <div class="section" id="restoreSection" style="display:none">
+    <div class="section-header">
+      <span class="section-title">Recently Closed Groups</span>
+      <button class="small-btn" id="clearClosed">Clear</button>
+    </div>
+    <div id="closedList"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Duplicate Finder</span>
+      <div class="header-actions">
+        <span id="dupCount" style="font-size:10px;color:#e94560;margin-right:4px;font-weight:600"></span>
+        <button class="small-btn" id="scanDups">Scan</button>
+        <button class="small-btn danger" id="cleanDups">Clean All</button>
+      </div>
+    </div>
+    <div id="dupsList" class="groups-list" style="max-height:180px">
+      <div class="status">Click Scan to find duplicates</div>
+    </div>
+  </div>
+
+  <div class="section" id="staleSection">
+    <div class="section-header">
+      <span class="section-title">Stale Tabs</span>
+      <div class="header-actions">
+        <span id="staleCount" style="font-size:10px;color:#d97706;margin-right:4px;font-weight:600"></span>
+        <button class="small-btn danger" id="closeStale">Close All Stale</button>
+      </div>
+    </div>
+    <div class="rules-hint">Tabs not visited in 7+ days</div>
+    <div id="staleList" class="groups-list" style="max-height:180px">
+      <div class="status">Loading...</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Merge Groups</span>
+    </div>
+    <div class="merge-row">
+      <select id="mergeFrom" class="select-input"><option value="">Select group...</option></select>
+      <span style="color:#9ca3b8;font-size:11px">into</span>
+      <select id="mergeInto" class="select-input"><option value="">Select group...</option></select>
+      <button class="small-btn" id="mergeBtn" style="white-space:nowrap">Merge</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Custom Rules</span>
+      <button class="small-btn" id="addRuleBtn">+ Add Rule</button>
+    </div>
+    <div class="rules-hint">Group different domains together automatically</div>
+    <div id="rulesList"></div>
+    <div id="ruleForm" style="display:none;margin-top:6px;">
+      <input type="text" id="ruleGroupName" placeholder="Group name (e.g. AI Tools)" class="search-input">
+      <input type="text" id="ruleDomains" placeholder="Domains: claude.ai, anthropic.com" class="search-input">
+      <div style="display:flex;gap:4px;margin-top:4px;">
+        <button class="small-btn" id="saveRuleBtn" style="flex:1;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-color:transparent">Save Rule</button>
+        <button class="small-btn" id="cancelRuleBtn" style="flex:1">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Tab Analytics</span>
+    </div>
+    <div class="analytics-grid">
+      <div class="stat-card"><div class="stat-value" id="statTotalTabs">0</div><div class="stat-label">Total Tabs</div></div>
+      <div class="stat-card"><div class="stat-value" id="statTotalGroups">0</div><div class="stat-label">Groups</div></div>
+      <div class="stat-card"><div class="stat-value" id="statBiggestGroup">-</div><div class="stat-label">Biggest Group</div></div>
+      <div class="stat-card"><div class="stat-value" id="statMemory">-</div><div class="stat-label">Est. Memory</div></div>
+    </div>
+    <div id="groupChart" style="max-height:120px;overflow-y:auto"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Focus Mode</span>
+      <div class="header-actions">
+        <button class="small-btn danger" id="hideSelected" style="display:none">Hide Selected</button>
+      </div>
+    </div>
+    <div class="rules-hint">Select groups to hide from Chrome — unhide anytime</div>
+    <div id="focusGroupList" class="groups-list" style="max-height:200px"></div>
+
+    <div id="hiddenSection" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid #e2e5f0">
+      <div class="section-header" style="margin-bottom:4px">
+        <span style="font-size:10px;font-weight:600;color:#e94560;text-transform:uppercase;letter-spacing:0.5px">Hidden Groups</span>
+        <button class="small-btn" id="unhideAll">Unhide All</button>
+      </div>
+      <div id="hiddenGroupList"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Memory Monitor</span>
+      <button class="small-btn" id="refreshMemory">Refresh</button>
+    </div>
+    <div id="memoryList" class="groups-list" style="max-height:150px"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Tab Notes</span>
+      <button class="small-btn" id="addNote">+ Note</button>
+    </div>
+    <div id="notesList"></div>
+    <div id="noteForm" style="display:none;margin-top:6px;">
+      <input type="text" id="noteText" placeholder="Note for current tab..." class="search-input">
+      <div style="display:flex;gap:4px;margin-top:4px;">
+        <button class="small-btn" id="saveNote" style="flex:1;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-color:transparent">Save</button>
+        <button class="small-btn" id="cancelNote" style="flex:1">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Share Group</span>
+    </div>
+    <div class="merge-row">
+      <select id="shareGroup" class="select-input"><option value="">Select group...</option></select>
+      <button class="small-btn" id="shareBtn" style="white-space:nowrap">Copy Link</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Find & Close Tabs</span>
+    </div>
+    <input type="text" id="tabSearch" placeholder="Search all open tabs..." class="search-input">
+    <div class="tabs-list" id="tabsList"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Settings</span>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Auto-group new tabs</span>
+      <label class="toggle">
+        <input type="checkbox" id="autoGroup" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Auto-remove duplicates</span>
+      <label class="toggle">
+        <input type="checkbox" id="autoDedup" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Tab limit alert</span>
+      <label class="toggle">
+        <input type="checkbox" id="tabLimit">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div id="tabLimitRow" style="display:none;margin-top:4px">
+      <div class="merge-row">
+        <span style="font-size:11px;color:#9ca3b8">Max tabs:</span>
+        <input type="number" id="tabLimitNum" value="50" min="10" max="500" class="search-input" style="width:60px">
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Actions</span>
+    </div>
+    <div style="margin-bottom:6px">
+      <div class="merge-row" style="margin-bottom:4px">
+        <span style="font-size:11px;color:#9ca3b8;white-space:nowrap">History range:</span>
+        <select id="historyDays" class="select-input">
+          <option value="1">Last 1 day</option>
+          <option value="3">Last 3 days</option>
+          <option value="7" selected>Last 7 days</option>
+          <option value="14">Last 14 days</option>
+          <option value="30">Last 30 days</option>
+        </select>
+        <span style="font-size:11px;color:#9ca3b8;white-space:nowrap">Tabs/group:</span>
+        <select id="historyMaxTabs" class="select-input" style="width:55px">
+          <option value="3">3</option>
+          <option value="5" selected>5</option>
+          <option value="10">10</option>
+          <option value="15">15</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-primary" id="openHistory">Open History as Tab Groups</button>
+    <button class="btn-secondary" id="refreshProfiles">Refresh Group Profiles</button>
+  </div>
+
+  <div id="statusMsg" class="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
