@@ -265,7 +265,17 @@ async function findBestGroup(tab) {
     }
   }
 
-  // PASS 3: Group name match — check if a group's title matches this tab's hostname brand
+  // PASS 3: Base domain match — github.com matches gist.github.com etc.
+  for (const group of groups) {
+    const groupTabs = await chrome.tabs.query({ groupId: group.id });
+    for (const gt of groupTabs) {
+      if (gt.id === tab.id) continue;
+      const gtBase = getBaseDomain(gt.url);
+      if (gtBase && gtBase === tabBaseDomain) return group;
+    }
+  }
+
+  // PASS 4: Group name match — check if a group's title matches this tab's hostname brand
   const tabGroupName = getGroupName(tab.url).toLowerCase();
   for (const group of groups) {
     if (group.title && group.title.toLowerCase() === tabGroupName) return group;
@@ -443,10 +453,24 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
       }
     }
 
-    const baseDomainChanged = previousHost && getBaseDomain('http://' + previousHost) !== getBaseDomain(tab.url);
+    const baseDomainChanged = previousHost
+      ? getBaseDomain('http://' + previousHost) !== getBaseDomain(tab.url)
+      : false;
 
-    // If tab is in a group and base domain changed, decide whether to move it
-    if (tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE && baseDomainChanged) {
+    // Also detect: new tab opened inside a group, user typed a different URL
+    const newTabInWrongGroup = !previousHost && tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE && currentHost;
+    let shouldMove = baseDomainChanged;
+    if (newTabInWrongGroup) {
+      const groupTabs = await chrome.tabs.query({ groupId: tab.groupId });
+      const groupHosts = groupTabs.filter(t => t.id !== tabId).map(t => getFullHost(t.url));
+      const groupBases = groupTabs.filter(t => t.id !== tabId).map(t => getBaseDomain(t.url));
+      if (!groupHosts.includes(currentHost) && !groupBases.includes(getBaseDomain(tab.url))) {
+        shouldMove = true;
+      }
+    }
+
+    // If tab is in a group and domain changed (or new tab doesn't belong), move it
+    if (tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE && shouldMove) {
       // Get current group's hosts to compare
       const groupTabs = await chrome.tabs.query({ groupId: tab.groupId });
       const groupHosts = groupTabs.filter(t => t.id !== tabId).map(t => getFullHost(t.url));
@@ -482,15 +506,16 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
       const oldGroupId = tab.groupId;
       try {
         await chrome.tabs.ungroup(tabId);
+        await new Promise(r => setTimeout(r, 300));
         const freshTab = await chrome.tabs.get(tabId);
         const bestGroup = await findBestGroup(freshTab);
         if (bestGroup) {
           await chrome.tabs.group({ tabIds: [tabId], groupId: bestGroup.id });
           await highlightGroup(bestGroup.id);
         } else {
-          await createGroupForTab(tabId, tab.url);
+          await createGroupForTab(tabId, freshTab.url || tab.url);
         }
-        await updateGroupProfile(oldGroupId);
+        try { await updateGroupProfile(oldGroupId); } catch {}
       } catch (e) {
         console.log('[TAB-GROUPER] Move failed:', e);
       }
@@ -499,15 +524,41 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
     }
   }
 
-  // On page complete: handle ungrouped tabs only
-  // NEVER eject a tab that is already in a group on page complete —
-  // that causes cascading removal of existing tabs when new ones join.
-  // Domain-change moves are handled above in the changeInfo.url block.
+  // On page complete: handle ungrouped tabs AND tabs in wrong group
   if (changeInfo.status === 'complete') {
     if (currentHost) await setLastHost(tabId, currentHost);
 
-    // If tab is already in a group, leave it alone
+    // If tab is in a group, check if it actually belongs there
     if (tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
+      if (!movingTab.has(tabId)) {
+        const groupTabs = await chrome.tabs.query({ groupId: tab.groupId });
+        const otherTabs = groupTabs.filter(t => t.id !== tabId);
+        const matchesGroup = otherTabs.length === 0 || otherTabs.some(t => {
+          const tHost = getFullHost(t.url);
+          const tBase = getBaseDomain(t.url);
+          return tHost === currentHost || (tBase && tBase === getBaseDomain(tab.url));
+        });
+        if (!matchesGroup && currentHost) {
+          movingTab.add(tabId);
+          const oldGroupId = tab.groupId;
+          try {
+            await chrome.tabs.ungroup(tabId);
+            await new Promise(r => setTimeout(r, 200));
+            const freshTab = await chrome.tabs.get(tabId);
+            const bestGroup = await findBestGroup(freshTab);
+            if (bestGroup) {
+              await chrome.tabs.group({ tabIds: [tabId], groupId: bestGroup.id });
+              await highlightGroup(bestGroup.id);
+            } else {
+              await createGroupForTab(tabId, freshTab.url || tab.url);
+            }
+            try { await updateGroupProfile(oldGroupId); } catch {}
+          } catch (e) {
+            console.log('[TAB-GROUPER] Move on complete failed:', e);
+          }
+          movingTab.delete(tabId);
+        }
+      }
       return;
     }
 
@@ -818,7 +869,96 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     chrome.storage.local.get('hiddenGroups').then(({ hiddenGroups = [] }) => sendResponse(hiddenGroups));
     return true;
   }
+  if (msg.action === 'resetChrome') {
+    resetChrome().then(sendResponse).catch(e => { console.error('[resetChrome]', e); sendResponse({ ok: false }); });
+    return true;
+  }
+  if (msg.action === 'activateGrouping') {
+    activateGrouping().then(sendResponse).catch(e => { console.error('[activateGrouping]', e); sendResponse({ ok: false }); });
+    return true;
+  }
 });
+
+async function resetChrome() {
+  const settings = await getSettings();
+  settings.autoGroup = false;
+  settings.autoDedup = false;
+  await chrome.storage.local.set({ settings });
+
+  await chrome.storage.session.set({ focusHiding: true });
+
+  const { hiddenGroups = [] } = await chrome.storage.local.get('hiddenGroups');
+  for (const snap of hiddenGroups) {
+    for (const item of snap.urls) {
+      try { await chrome.tabs.create({ url: item.url, active: false }); } catch {}
+    }
+  }
+  await chrome.storage.local.set({ hiddenGroups: [] });
+
+  for (const key of Object.keys(liveSnapshots)) delete liveSnapshots[key];
+
+  const groups = await chrome.tabGroups.query({});
+  for (const group of groups) {
+    try {
+      const tabs = await chrome.tabs.query({ groupId: group.id });
+      for (const tab of tabs) {
+        try { await chrome.tabs.ungroup(tab.id); } catch {}
+      }
+    } catch {}
+  }
+
+  await new Promise(r => setTimeout(r, 1000));
+  try { await chrome.storage.session.set({ focusHiding: false }); } catch {}
+
+  return { ok: true, ungrouped: groups.length };
+}
+
+async function activateGrouping() {
+  const settings = await getSettings();
+  settings.autoGroup = true;
+  settings.autoDedup = true;
+  await chrome.storage.local.set({ settings });
+
+  const allTabs = await chrome.tabs.query({});
+  const domainTabs = {};
+
+  for (const tab of allTabs) {
+    if (!tab.url || tab.url.startsWith('chrome://') || tab.url.startsWith('chrome-extension://') || tab.url === 'about:blank') continue;
+    if (tab.groupId !== -1) continue;
+    try {
+      const host = new URL(tab.url).hostname.replace('www.', '');
+      if (!host) continue;
+      if (!domainTabs[host]) domainTabs[host] = [];
+      domainTabs[host].push(tab);
+    } catch {}
+  }
+
+  let grouped = 0;
+  for (const [host, tabs] of Object.entries(domainTabs)) {
+    const existingGroup = await findBestGroup(tabs[0]);
+    if (existingGroup) {
+      for (const tab of tabs) {
+        try {
+          await chrome.tabs.group({ tabIds: [tab.id], groupId: existingGroup.id });
+          grouped++;
+        } catch {}
+      }
+    } else {
+      const tabIds = tabs.map(t => t.id);
+      try {
+        const groupId = await chrome.tabs.group({ tabIds });
+        const label = host.split('.').slice(-2, -1)[0] || host.split('.')[0];
+        await chrome.tabGroups.update(groupId, {
+          title: label.charAt(0).toUpperCase() + label.slice(1),
+          color: nextColor()
+        });
+        grouped += tabs.length;
+      } catch {}
+    }
+  }
+
+  return { ok: true, grouped };
+}
 
 async function restoreGroup(index) {
   const { recentlyClosed = [] } = await chrome.storage.local.get('recentlyClosed');

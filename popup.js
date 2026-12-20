@@ -1027,6 +1027,9 @@ async function loadSettings() {
     document.getElementById('tabLimitRow').style.display = 'block';
     document.getElementById('tabLimitNum').value = settings.tabLimitMax || 50;
   }
+  const masterToggle = document.getElementById('masterToggle');
+  masterToggle.checked = !!settings.autoGroup;
+  updateToggleUI(!!settings.autoGroup);
 }
 
 document.getElementById('autoGroup').addEventListener('change', async (e) => {
@@ -1080,6 +1083,58 @@ document.getElementById('refreshProfiles').addEventListener('click', async () =>
   await chrome.runtime.sendMessage({ action: 'refreshProfiles' });
   showStatus('Profiles refreshed', 'success');
   loadGroups();
+});
+
+// ─── MASTER TOGGLE (Plug & Play) ───
+
+function updateToggleUI(active) {
+  const label = document.getElementById('toggleLabel');
+  const status = document.getElementById('toggleStatus');
+  if (active) {
+    label.textContent = 'TabFlow Active';
+    label.style.color = '#51cf66';
+    status.textContent = 'Toggle off to remove all groups and go back to normal Chrome';
+  } else {
+    label.textContent = 'TabFlow Off';
+    label.style.color = '#ff6b6b';
+    status.textContent = 'Toggle on to auto-group all your tabs instantly';
+  }
+}
+
+document.getElementById('masterToggle').addEventListener('change', async (e) => {
+  if (e.target.checked) {
+    showStatus('Activating TabFlow — grouping all tabs...');
+    updateToggleUI(true);
+    const result = await chrome.runtime.sendMessage({ action: 'activateGrouping' }) || {};
+    document.getElementById('autoGroup').checked = true;
+    if (result.ok) {
+      showStatus(`TabFlow on! Grouped ${result.grouped || 0} tabs.`, 'success');
+    } else {
+      showStatus('Activation failed', 'error');
+    }
+    setTimeout(() => loadGroups(), 500);
+  } else {
+    const confirmed = confirm(
+      'This will remove ALL tab groups and go back to normal Chrome.\n\n' +
+      'Your tabs will NOT be closed — just ungrouped.\n\n' +
+      'You can turn TabFlow back on anytime to re-group everything.\n\n' +
+      'Continue?'
+    );
+    if (!confirmed) {
+      e.target.checked = true;
+      return;
+    }
+    showStatus('Resetting Chrome...');
+    updateToggleUI(false);
+    const result = await chrome.runtime.sendMessage({ action: 'resetChrome' }) || {};
+    document.getElementById('autoGroup').checked = false;
+    if (result.ok) {
+      showStatus(`Done! Ungrouped ${result.ungrouped || 0} groups. Chrome is normal.`, 'success');
+    } else {
+      showStatus('Reset failed', 'error');
+    }
+    setTimeout(() => loadGroups(), 500);
+  }
 });
 
 // ─── INIT ───
