@@ -323,6 +323,24 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #c5c9d6; border-radius: 2px; }
     ::-webkit-scrollbar-thumb:hover { background: #667eea; }
+  .ai-cluster { background:rgba(132,94,247,0.06); border:1px solid rgba(132,94,247,0.15); border-radius:8px; padding:8px; margin-bottom:6px; }
+  .ai-cluster-header { display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+  .ai-cluster-rename { font-size:11px; font-weight:600; color:#845ef7; flex:1; border:1px solid transparent; background:transparent; border-radius:4px; padding:2px 4px; outline:none; }
+  .ai-cluster-rename:hover { border-color:rgba(132,94,247,0.3); background:rgba(132,94,247,0.05); }
+  .ai-cluster-rename:focus { border-color:#845ef7; background:#fff; }
+  .ai-cluster-count { font-size:10px; color:#888; }
+  .ai-apply-btn { font-size:9px; padding:3px 8px; border-radius:4px; border:none; background:#845ef7; color:#fff; cursor:pointer; font-weight:600; }
+  .ai-apply-btn:hover { background:#7048e8; }
+  .ai-skip-btn { font-size:9px; padding:2px 6px; border-radius:4px; border:1px solid #ddd; background:#fff; color:#888; cursor:pointer; }
+  .ai-skip-btn:hover { background:#ff6b6b; color:#fff; border-color:#ff6b6b; }
+  .ai-undo-btn { font-size:9px; padding:3px 8px; border-radius:4px; border:none; background:#ff6b6b; color:#fff; cursor:pointer; font-weight:600; }
+  .ai-undo-btn:hover { background:#e03131; }
+  .ai-cluster-tabs { display:flex; flex-wrap:wrap; gap:3px; }
+  .ai-tab-item { display:flex; align-items:center; gap:4px; font-size:10px; color:#666; padding:2px 4px; background:rgba(0,0,0,0.03); border-radius:3px; position:relative; }
+  .ai-tab-remove { font-size:9px; color:#ccc; cursor:pointer; padding:0 2px; }
+  .ai-tab-remove:hover { color:#ff6b6b; }
+  .ai-search-result { padding:5px 6px; border-radius:6px; }
+  .ai-search-result:hover { background:rgba(132,94,247,0.1); }
   </style>
 </head>
 <body>
@@ -462,6 +480,33 @@
         <button class="small-btn" id="saveNote" style="flex:1;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-color:transparent">Save</button>
         <button class="small-btn" id="cancelNote" style="flex:1">Cancel</button>
       </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title" style="display:flex;align-items:center;gap:6px">
+        <span style="background:linear-gradient(135deg,#845ef7,#5c7cfa);color:#fff;font-size:8px;padding:2px 5px;border-radius:4px;font-weight:700">AI</span>
+        Smart Groups
+        <span id="aiStatusBadge" style="font-size:8px;padding:2px 6px;border-radius:4px;color:#fff;background:#868e96;margin-left:auto">Not Loaded</span>
+      </span>
+    </div>
+    <div style="font-size:10px;color:#888;margin-bottom:8px">
+      Groups tabs by topic using AI — not just hostname. First use downloads a small model (~22MB, cached forever). Download continues even if popup closes.
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <button class="action-btn" id="aiCategorize" style="flex:1;background:linear-gradient(135deg,#845ef7,#5c7cfa);color:#fff;border:none;padding:8px;border-radius:8px;font-weight:600;cursor:pointer;font-size:11px">
+        AI Categorize
+      </button>
+      <button class="small-btn" id="aiApplyAll" style="white-space:nowrap;background:#51cf66;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:600;cursor:pointer;font-size:11px">
+        Apply All
+      </button>
+    </div>
+    <div id="aiStatus" style="font-size:10px;color:#845ef7;margin-bottom:6px;display:none"></div>
+    <div id="aiResults" style="max-height:200px;overflow-y:auto"></div>
+    <div style="margin-top:8px">
+      <input type="text" id="aiSearch" placeholder="AI Search: e.g. 'find shopping tabs'" class="search-input" style="width:100%;box-sizing:border-box;font-size:11px">
+      <div id="aiSearchResults" style="max-height:120px;overflow-y:auto;margin-top:4px"></div>
     </div>
   </div>
 

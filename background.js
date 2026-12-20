@@ -807,6 +807,56 @@ chrome.tabs.query({}).then(async (tabs) => {
   }
 });
 
+// ─── OFFSCREEN AI DOCUMENT ───
+let creatingOffscreen = null;
+let offscreenReady = false;
+
+async function ensureOffscreen() {
+  if (offscreenReady) {
+    const exists = await chrome.offscreen.hasDocument().catch(() => false);
+    if (exists) return;
+    offscreenReady = false;
+  }
+  const existing = await chrome.offscreen.hasDocument().catch(() => false);
+  if (existing) { offscreenReady = true; return; }
+  if (creatingOffscreen) { await creatingOffscreen; return; }
+  creatingOffscreen = (async () => {
+    await chrome.offscreen.createDocument({
+      url: 'offscreen.html',
+      reasons: ['WORKERS'],
+      justification: 'AI model inference for smart tab grouping'
+    });
+    // Wait for offscreen to signal ready
+    await new Promise((resolve) => {
+      const timeout = setTimeout(() => resolve(), 5000);
+      const listener = (msg) => {
+        if (msg && msg.type === 'offscreen-ready') {
+          chrome.runtime.onMessage.removeListener(listener);
+          clearTimeout(timeout);
+          offscreenReady = true;
+          resolve();
+        }
+      };
+      chrome.runtime.onMessage.addListener(listener);
+    });
+  })();
+  await creatingOffscreen;
+  creatingOffscreen = null;
+}
+
+async function sendToOffscreen(action, data) {
+  await ensureOffscreen();
+  try {
+    const response = await chrome.runtime.sendMessage({ target: 'offscreen', action, data });
+    return response;
+  } catch (e) {
+    // Offscreen might have been closed, retry once
+    offscreenReady = false;
+    await ensureOffscreen();
+    return await chrome.runtime.sendMessage({ target: 'offscreen', action, data });
+  }
+}
+
 // Open history groups as tab groups
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.action === 'openHistoryGroups') {
@@ -876,6 +926,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.action === 'activateGrouping') {
     activateGrouping().then(sendResponse).catch(e => { console.error('[activateGrouping]', e); sendResponse({ ok: false }); });
     return true;
+  }
+  if (msg.action === 'ai-categorize' || msg.action === 'ai-search' || msg.action === 'ai-status') {
+    (async () => {
+      try {
+        const response = await sendToOffscreen(msg.action, msg.data);
+        if (response === undefined || response === null) {
+          sendResponse({ ok: false, error: 'AI engine not responding. Close and reopen popup to retry.' });
+        } else {
+          sendResponse(response);
+        }
+      } catch (e) {
+        sendResponse({ ok: false, error: 'AI engine error: ' + e.message });
+      }
+    })();
+    return true;
+  }
+  if (msg.target === 'popup' || msg.target === 'offscreen' || msg.type === 'offscreen-ready') {
+    return false;
   }
 });
 

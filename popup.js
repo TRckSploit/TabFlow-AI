@@ -1137,6 +1137,284 @@ document.getElementById('masterToggle').addEventListener('change', async (e) => 
   }
 });
 
+// ─── AI SMART GROUPS ───
+
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg.target !== 'popup' || msg.type !== 'ai-progress') return;
+  const statusEl = document.getElementById('aiStatus');
+  if (statusEl) {
+    statusEl.textContent = msg.message || 'Processing...';
+    statusEl.style.display = 'block';
+  }
+});
+
+async function checkAiStatus() {
+  try {
+    const res = await chrome.runtime.sendMessage({ action: 'ai-status' }) || {};
+    return res.status || 'not_loaded';
+  } catch { return 'not_loaded'; }
+}
+
+async function updateAiStatusBadge() {
+  const status = await checkAiStatus();
+  const badge = document.getElementById('aiStatusBadge');
+  if (!badge) return;
+  if (status === 'ready') {
+    badge.textContent = 'Model Ready';
+    badge.style.background = '#51cf66';
+  } else if (status === 'downloading') {
+    badge.textContent = 'Downloading...';
+    badge.style.background = '#fcc419';
+  } else {
+    badge.textContent = 'Not Loaded';
+    badge.style.background = '#868e96';
+  }
+}
+
+document.getElementById('aiCategorize').addEventListener('click', async () => {
+  const statusEl = document.getElementById('aiStatus');
+  const resultsEl = document.getElementById('aiResults');
+  statusEl.textContent = 'Initializing AI...';
+  statusEl.style.display = 'block';
+  resultsEl.innerHTML = '';
+
+  try {
+    const allTabs = await chrome.tabs.query({});
+    const tabs = allTabs.filter(t =>
+      t.url && !t.url.startsWith('chrome://') && !t.url.startsWith('chrome-extension://')
+    ).map(t => ({
+      id: t.id,
+      title: t.title || '',
+      url: t.url,
+      host: (() => { try { return new URL(t.url).hostname.replace('www.', ''); } catch { return ''; } })(),
+      windowId: t.windowId,
+      groupId: t.groupId
+    }));
+
+    if (tabs.length < 2) {
+      statusEl.textContent = 'Need at least 2 tabs to categorize';
+      return;
+    }
+
+    statusEl.textContent = 'Loading AI model (first time downloads ~22MB)...';
+    const response = await chrome.runtime.sendMessage({ action: 'ai-categorize', data: { tabs, threshold: 0.45 } }) || {};
+    if (!response.ok) throw new Error(response.error || 'AI categorization failed');
+    const clusters = response.result;
+
+    statusEl.textContent = `Found ${clusters.length} topic groups — edit names, remove tabs, then apply`;
+
+    // Store snapshot for undo
+    const allTabsSnap = await chrome.tabs.query({});
+    const undoSnap = allTabsSnap.map(t => ({ id: t.id, groupId: t.groupId }));
+    window._aiUndoSnap = undoSnap;
+    window._aiClusters = clusters;
+
+    renderAiClusters(clusters, resultsEl);
+
+  } catch (e) {
+    statusEl.textContent = `Error: ${e.message}`;
+  }
+});
+
+function renderAiClusters(clusters, resultsEl) {
+  resultsEl.innerHTML = '';
+  clusters.forEach((cluster, ci) => {
+    if (cluster._skipped) return;
+    const div = document.createElement('div');
+    div.className = 'ai-cluster';
+    div.dataset.index = ci;
+    const applied = cluster._applied;
+    div.innerHTML = `
+      <div class="ai-cluster-header">
+        <input class="ai-cluster-rename" value="${esc(cluster.name)}" data-ci="${ci}" title="Edit group name" ${applied ? 'disabled' : ''} />
+        <span class="ai-cluster-count">${cluster.tabs.length} tabs</span>
+        ${applied
+          ? `<button class="ai-undo-btn" data-ci="${ci}">Undo</button>`
+          : `<button class="ai-apply-btn" data-ci="${ci}">Apply</button>
+             <button class="ai-skip-btn" data-ci="${ci}" title="Skip this group">✕</button>`
+        }
+      </div>
+      <div class="ai-cluster-tabs">${cluster.tabs.map((t, ti) =>
+        `<div class="ai-tab-item" title="${esc(t.url)}" data-ci="${ci}" data-ti="${ti}">
+          <img src="chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(t.url)}&size=16" width="14" height="14" style="border-radius:2px">
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((t.title || t.host).slice(0, 35))}</span>
+          <span class="ai-tab-remove" data-ci="${ci}" data-ti="${ti}" title="Remove from group">✕</span>
+        </div>`
+      ).join('')}</div>
+    `;
+    resultsEl.appendChild(div);
+  });
+
+  // Rename handlers
+  resultsEl.querySelectorAll('.ai-cluster-rename').forEach(input => {
+    input.addEventListener('change', () => {
+      const ci = parseInt(input.dataset.ci);
+      if (window._aiClusters[ci]) window._aiClusters[ci].name = input.value.trim() || 'Unnamed';
+    });
+  });
+
+  // Remove tab from cluster
+  resultsEl.querySelectorAll('.ai-tab-remove').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const ci = parseInt(btn.dataset.ci);
+      const ti = parseInt(btn.dataset.ti);
+      if (window._aiClusters[ci]) {
+        window._aiClusters[ci].tabs.splice(ti, 1);
+        window._aiClusters[ci].count = window._aiClusters[ci].tabs.length;
+        if (window._aiClusters[ci].tabs.length === 0) window._aiClusters[ci]._skipped = true;
+        renderAiClusters(window._aiClusters, resultsEl);
+      }
+    });
+  });
+
+  // Skip cluster
+  resultsEl.querySelectorAll('.ai-skip-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ci = parseInt(btn.dataset.ci);
+      if (window._aiClusters[ci]) {
+        window._aiClusters[ci]._skipped = true;
+        renderAiClusters(window._aiClusters, resultsEl);
+      }
+    });
+  });
+
+  // Apply single cluster
+  resultsEl.querySelectorAll('.ai-apply-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const ci = parseInt(btn.dataset.ci);
+      const cluster = window._aiClusters[ci];
+      if (!cluster || cluster.tabs.length === 0) return;
+      btn.textContent = '...';
+      btn.disabled = true;
+      try {
+        // Save per-cluster undo state
+        cluster._prevGroups = cluster.tabs.map(t => ({ id: t.id, groupId: t.groupId }));
+        await applyAiCluster(cluster);
+        cluster._applied = true;
+        renderAiClusters(window._aiClusters, resultsEl);
+        setTimeout(() => loadGroups(), 500);
+      } catch (e) {
+        btn.textContent = 'Failed';
+        btn.style.background = '#ff6b6b';
+      }
+    });
+  });
+
+  // Per-cluster undo
+  resultsEl.querySelectorAll('.ai-undo-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const ci = parseInt(btn.dataset.ci);
+      const cluster = window._aiClusters[ci];
+      if (!cluster || !cluster._prevGroups) return;
+      btn.textContent = '...';
+      btn.disabled = true;
+      try {
+        for (const t of cluster._prevGroups) {
+          try {
+            if (t.groupId === -1 || t.groupId === undefined) {
+              await chrome.tabs.ungroup(t.id);
+            } else {
+              await chrome.tabs.group({ tabIds: [t.id], groupId: t.groupId });
+            }
+          } catch {}
+        }
+        cluster._applied = false;
+        cluster._prevGroups = null;
+        renderAiClusters(window._aiClusters, resultsEl);
+        setTimeout(() => loadGroups(), 500);
+      } catch (e) {
+        btn.textContent = 'Failed';
+      }
+    });
+  });
+}
+
+async function applyAiCluster(cluster) {
+  const tabIds = cluster.tabs.map(t => t.id);
+  for (const tid of tabIds) {
+    try { await chrome.tabs.ungroup(tid); } catch {}
+  }
+  await new Promise(r => setTimeout(r, 200));
+  const groupId = await chrome.tabs.group({ tabIds });
+  const colors = ['blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
+  await chrome.tabGroups.update(groupId, {
+    title: cluster.name,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  });
+}
+
+document.getElementById('aiApplyAll').addEventListener('click', async () => {
+  const resultsEl = document.getElementById('aiResults');
+  const clusters = window._aiClusters;
+  if (!clusters || !clusters.length) {
+    showStatus('Run AI Categorize first', 'error');
+    return;
+  }
+  let applied = 0;
+  for (const cluster of clusters) {
+    if (cluster._skipped || cluster._applied || cluster.tabs.length === 0) continue;
+    try {
+      await applyAiCluster(cluster);
+      cluster._applied = true;
+      applied++;
+      await new Promise(r => setTimeout(r, 300));
+    } catch {}
+  }
+  showStatus(`Applied ${applied} groups!`, 'success');
+  renderAiClusters(clusters, resultsEl);
+  setTimeout(() => loadGroups(), 500);
+});
+
+
+document.getElementById('aiSearch').addEventListener('input', async (e) => {
+  const query = e.target.value.trim();
+  const resultsEl = document.getElementById('aiSearchResults');
+  if (query.length < 3) {
+    resultsEl.innerHTML = '';
+    return;
+  }
+
+  try {
+    const allTabs = await chrome.tabs.query({});
+    const tabs = allTabs.filter(t =>
+      t.url && !t.url.startsWith('chrome://') && !t.url.startsWith('chrome-extension://')
+    ).map(t => ({
+      id: t.id,
+      title: t.title || '',
+      url: t.url,
+      host: (() => { try { return new URL(t.url).hostname.replace('www.', ''); } catch { return ''; } })()
+    }));
+
+    const response = await chrome.runtime.sendMessage({ action: 'ai-search', data: { query, tabs } }) || {};
+    if (!response.ok) throw new Error(response.error || 'AI search failed');
+    const results = response.result;
+
+    resultsEl.innerHTML = '';
+    if (!results.length) {
+      resultsEl.innerHTML = '<div style="font-size:11px;color:#888;padding:4px">No matches</div>';
+      return;
+    }
+
+    for (const r of results) {
+      const div = document.createElement('div');
+      div.className = 'ai-tab-item ai-search-result';
+      div.style.cursor = 'pointer';
+      div.innerHTML = `
+        <img src="chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(r.url)}&size=16" width="14" height="14" style="border-radius:2px">
+        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((r.title || r.host).slice(0, 35))}</span>
+        <span style="font-size:9px;color:#888">${Math.round(r.score * 100)}%</span>
+      `;
+      div.addEventListener('click', async () => {
+        await chrome.tabs.update(r.id, { active: true });
+      });
+      resultsEl.appendChild(div);
+    }
+  } catch (e) {
+    resultsEl.innerHTML = `<div style="font-size:11px;color:#ff6b6b;padding:4px">${e.message}</div>`;
+  }
+});
+
 // ─── INIT ───
 // Wrap each init call so one failure doesn't stop others
 (async () => {
@@ -1152,4 +1430,5 @@ document.getElementById('masterToggle').addEventListener('change', async (e) => 
   try { await loadMemoryMonitor(); } catch (e) { console.error('[INIT] loadMemoryMonitor:', e); }
   try { await loadNotes(); } catch (e) { console.error('[INIT] loadNotes:', e); }
   try { await populateShareSelect(); } catch (e) { console.error('[INIT] populateShareSelect:', e); }
+  try { await updateAiStatusBadge(); } catch (e) { console.error('[INIT] updateAiStatusBadge:', e); }
 })();

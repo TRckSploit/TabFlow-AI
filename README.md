@@ -2,15 +2,16 @@
   <img src="icons/icon128.png" alt="TabFlow" width="80" />
 </p>
 
-<h1 align="center">TabFlow</h1>
-<p align="center"><strong>Smart Tab Grouper for Chrome</strong></p>
+<h1 align="center">TabFlow — AI-Powered Tab Grouper</h1>
+<p align="center"><strong>Your Chrome tabs, finally organized — with AI</strong></p>
 <p align="center">
-  <em>Auto-group tabs. Kill duplicates. Focus on what matters.</em>
+  <em>Auto-group by hostname. AI-categorize by topic. Kill duplicates. Focus mode. Zero API keys needed.</em>
 </p>
 <p align="center">
   <a href="#installation"><img src="https://img.shields.io/badge/Chrome-Extension-4285f4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome Extension" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-34a853?style=for-the-badge" alt="MIT License" /></a>
   <a href="#privacy"><img src="https://img.shields.io/badge/Privacy-100%25_Local-ea4335?style=for-the-badge&logo=shield&logoColor=white" alt="Privacy" /></a>
+  <a href="#ai-smart-groups"><img src="https://img.shields.io/badge/AI-Built--In-845ef7?style=for-the-badge&logo=brain&logoColor=white" alt="AI Built-In" /></a>
 </p>
 
 ---
@@ -19,7 +20,7 @@
 
 You have 50+ tabs open. Some are work, some are personal, some are that recipe you'll "read later." Chrome's tab bar is a mess. Sound familiar?
 
-**TabFlow fixes this automatically.** Every new tab gets grouped by hostname. Login redirects stay in the right group. Duplicates get caught. Stale tabs get flagged. You stay in flow.
+**TabFlow fixes this automatically.** Every new tab gets grouped by hostname. Login redirects stay in the right group. Duplicates get caught. Stale tabs get flagged. And with **built-in AI**, TabFlow can analyze all your tabs and suggest smart topic-based groups — no API key, no cloud, everything runs in your browser.
 
 ---
 
@@ -43,6 +44,14 @@ You have 50+ tabs open. Some are work, some are personal, some are that recipe y
 - **HTTP header tracking** — Uses actual Referer/Origin headers for accurate redirect chain handling
 - **Custom rules** — Group `claude.ai` + `anthropic.com` together, or any domains you choose
 - **Auto-merge** — Rename a group to match an existing one and they merge instantly
+
+### AI Smart Groups
+- **One-click AI categorize** — Analyzes all your tabs using a lightweight ML model and suggests topic-based groups
+- **Built-in model** — Uses `all-MiniLM-L6-v2` (22MB, downloads once) — no API key, no cloud, no cost
+- **Editable suggestions** — Rename groups, remove tabs, skip clusters before applying
+- **Per-group undo** — Applied a group you don't like? Undo just that one
+- **AI Search** — Semantic search across all tabs ("find my shopping tabs")
+- **100% private** — Model runs entirely in your browser, nothing leaves your machine
 
 ### Duplicate Finder
 - **Hostname scan** — Finds all tabs on the same domain
@@ -122,6 +131,21 @@ New tab opened
        │
     ▼
 Group highlighted + moved to front
+
+
+AI Smart Groups (on-demand)
+    │
+    ▼
+┌──────────────────────┐
+│ Analyze all tabs with │
+│ ML embeddings model   │
+└──────┬───────────────┘
+       │
+    ▼
+Suggest topic-based clusters
+       │
+    ▼
+User edits / applies / undoes per cluster
 ```
 
 ---
@@ -136,6 +160,7 @@ Group highlighted + moved to front
 | `storage` | Save settings, custom rules, hidden groups |
 | `webRequest` | Read Referer/Origin headers for redirect detection |
 | `webNavigation` | Track navigation chains for redirect detection |
+| `offscreen` | Run AI model inference in background (stays alive when popup closes) |
 
 ---
 
@@ -150,8 +175,10 @@ See [PRIVACY.md](PRIVACY.md) for the full privacy policy.
 ## Tech Stack
 
 - Chrome Extension Manifest V3
-- Vanilla JavaScript — no frameworks, no build step, no dependencies
-- Chrome APIs: `tabs`, `tabGroups`, `history`, `storage`, `webRequest`, `webNavigation`
+- Vanilla JavaScript — no frameworks, no build step
+- **AI Engine**: [Transformers.js](https://huggingface.co/docs/transformers.js) + `all-MiniLM-L6-v2` (22MB, runs 100% in-browser)
+- Chrome APIs: `tabs`, `tabGroups`, `history`, `storage`, `webRequest`, `webNavigation`, `offscreen`
+- Architecture: Background → Offscreen Document → Sandbox (for CSP-safe ML inference)
 
 ---
 
@@ -167,6 +194,12 @@ See [PRIVACY.md](PRIVACY.md) for the full privacy policy.
 
 ## Roadmap
 
+- [x] AI-powered Smart Groups (built-in ML model, no API key)
+- [x] Focus Mode (hide/unhide tab groups)
+- [x] Duplicate Finder with hostname detection
+- [x] Stale Tab Detector
+- [x] Plug-and-Play toggle (disable/re-enable all grouping)
+- [x] Per-cluster undo for AI suggestions
 - [ ] Cross-device sync via Chrome sync storage
 - [ ] Color theme customization
 - [ ] Onboarding tutorial on first install
