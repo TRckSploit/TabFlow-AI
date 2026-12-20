@@ -351,6 +351,33 @@
 
   <div class="section">
     <div class="section-header">
+      <span class="section-title" style="display:flex;align-items:center;gap:6px">
+        <span style="background:linear-gradient(135deg,#845ef7,#5c7cfa);color:#fff;font-size:8px;padding:2px 5px;border-radius:4px;font-weight:700">AI</span>
+        Smart Groups
+        <span id="aiStatusBadge" style="font-size:8px;padding:2px 6px;border-radius:4px;color:#fff;background:#868e96;margin-left:auto">Not Loaded</span>
+      </span>
+    </div>
+    <div style="font-size:10px;color:#888;margin-bottom:8px">
+      Groups tabs by topic using AI — not just hostname. First use downloads a small model (~22MB, cached forever). Download continues even if popup closes.
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <button class="action-btn" id="aiCategorize" style="flex:1;background:linear-gradient(135deg,#845ef7,#5c7cfa);color:#fff;border:none;padding:8px;border-radius:8px;font-weight:600;cursor:pointer;font-size:11px">
+        AI Categorize
+      </button>
+      <button class="small-btn" id="aiApplyAll" style="white-space:nowrap;background:#51cf66;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:600;cursor:pointer;font-size:11px">
+        Apply All
+      </button>
+    </div>
+    <div id="aiStatus" style="font-size:10px;color:#845ef7;margin-bottom:6px;display:none"></div>
+    <div id="aiResults" style="max-height:200px;overflow-y:auto"></div>
+    <div style="margin-top:8px">
+      <input type="text" id="aiSearch" placeholder="AI Search: e.g. 'find shopping tabs'" class="search-input" style="width:100%;box-sizing:border-box;font-size:11px">
+      <div id="aiSearchResults" style="max-height:120px;overflow-y:auto;margin-top:4px"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
       <span class="section-title">Group Manager</span>
       <div class="header-actions">
         <button class="small-btn" id="collapseAll" title="Free up tab bar space">Collapse All</button>
@@ -480,33 +507,6 @@
         <button class="small-btn" id="saveNote" style="flex:1;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-color:transparent">Save</button>
         <button class="small-btn" id="cancelNote" style="flex:1">Cancel</button>
       </div>
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-header">
-      <span class="section-title" style="display:flex;align-items:center;gap:6px">
-        <span style="background:linear-gradient(135deg,#845ef7,#5c7cfa);color:#fff;font-size:8px;padding:2px 5px;border-radius:4px;font-weight:700">AI</span>
-        Smart Groups
-        <span id="aiStatusBadge" style="font-size:8px;padding:2px 6px;border-radius:4px;color:#fff;background:#868e96;margin-left:auto">Not Loaded</span>
-      </span>
-    </div>
-    <div style="font-size:10px;color:#888;margin-bottom:8px">
-      Groups tabs by topic using AI — not just hostname. First use downloads a small model (~22MB, cached forever). Download continues even if popup closes.
-    </div>
-    <div style="display:flex;gap:6px;margin-bottom:8px">
-      <button class="action-btn" id="aiCategorize" style="flex:1;background:linear-gradient(135deg,#845ef7,#5c7cfa);color:#fff;border:none;padding:8px;border-radius:8px;font-weight:600;cursor:pointer;font-size:11px">
-        AI Categorize
-      </button>
-      <button class="small-btn" id="aiApplyAll" style="white-space:nowrap;background:#51cf66;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:600;cursor:pointer;font-size:11px">
-        Apply All
-      </button>
-    </div>
-    <div id="aiStatus" style="font-size:10px;color:#845ef7;margin-bottom:6px;display:none"></div>
-    <div id="aiResults" style="max-height:200px;overflow-y:auto"></div>
-    <div style="margin-top:8px">
-      <input type="text" id="aiSearch" placeholder="AI Search: e.g. 'find shopping tabs'" class="search-input" style="width:100%;box-sizing:border-box;font-size:11px">
-      <div id="aiSearchResults" style="max-height:120px;overflow-y:auto;margin-top:4px"></div>
     </div>
   </div>
 
