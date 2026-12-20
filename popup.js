@@ -1367,6 +1367,19 @@ document.getElementById('aiApplyAll').addEventListener('click', async () => {
 });
 
 
+function detectUrl(text) {
+  const stripped = text.replace(/^open\s+/i, '').trim();
+  if (/^https?:\/\//i.test(stripped)) return stripped;
+  if (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?\.[a-z]{2,}/i.test(stripped)) return 'https://' + stripped;
+  const openMatch = text.match(/^open\s+(.+)/i);
+  if (openMatch) {
+    const site = openMatch[1].trim();
+    if (/^[a-z0-9]+$/i.test(site)) return 'https://' + site + '.com';
+  }
+  return null;
+}
+
+let aiSearchTimeout = null;
 document.getElementById('aiSearch').addEventListener('input', async (e) => {
   const query = e.target.value.trim();
   const resultsEl = document.getElementById('aiSearchResults');
@@ -1375,44 +1388,71 @@ document.getElementById('aiSearch').addEventListener('input', async (e) => {
     return;
   }
 
-  try {
-    const allTabs = await chrome.tabs.query({});
-    const tabs = allTabs.filter(t =>
-      t.url && !t.url.startsWith('chrome://') && !t.url.startsWith('chrome-extension://')
-    ).map(t => ({
-      id: t.id,
-      title: t.title || '',
-      url: t.url,
-      host: (() => { try { return new URL(t.url).hostname.replace('www.', ''); } catch { return ''; } })()
-    }));
-
-    const response = await chrome.runtime.sendMessage({ action: 'ai-search', data: { query, tabs } }) || {};
-    if (!response.ok) throw new Error(response.error || 'AI search failed');
-    const results = response.result;
-
+  const urlToOpen = detectUrl(query);
+  if (urlToOpen) {
     resultsEl.innerHTML = '';
-    if (!results.length) {
-      resultsEl.innerHTML = '<div style="font-size:11px;color:#888;padding:4px">No matches</div>';
-      return;
-    }
-
-    for (const r of results) {
-      const div = document.createElement('div');
-      div.className = 'ai-tab-item ai-search-result';
-      div.style.cursor = 'pointer';
-      div.innerHTML = `
-        <img src="chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(r.url)}&size=16" width="14" height="14" style="border-radius:2px">
-        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((r.title || r.host).slice(0, 35))}</span>
-        <span style="font-size:9px;color:#888">${Math.round(r.score * 100)}%</span>
-      `;
-      div.addEventListener('click', async () => {
-        await chrome.tabs.update(r.id, { active: true });
-      });
-      resultsEl.appendChild(div);
-    }
-  } catch (e) {
-    resultsEl.innerHTML = `<div style="font-size:11px;color:#ff6b6b;padding:4px">${e.message}</div>`;
+    const div = document.createElement('div');
+    div.className = 'ai-tab-item ai-search-result';
+    div.style.cursor = 'pointer';
+    div.style.background = 'rgba(81,207,102,0.1)';
+    div.style.border = '1px solid rgba(81,207,102,0.3)';
+    div.style.borderRadius = '6px';
+    div.style.padding = '6px 8px';
+    const displayUrl = urlToOpen.replace('https://', '');
+    div.innerHTML = `
+      <span style="color:#51cf66;font-weight:600;font-size:11px">Open</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px">${esc(displayUrl)}</span>
+      <span style="font-size:9px;color:#51cf66">↗</span>
+    `;
+    div.addEventListener('click', async () => {
+      await chrome.tabs.create({ url: urlToOpen });
+      resultsEl.innerHTML = '<div style="font-size:11px;color:#51cf66;padding:4px">Opened! Tab will auto-group.</div>';
+    });
+    resultsEl.appendChild(div);
+    return;
   }
+
+  if (aiSearchTimeout) clearTimeout(aiSearchTimeout);
+  aiSearchTimeout = setTimeout(async () => {
+    try {
+      const allTabs = await chrome.tabs.query({});
+      const tabs = allTabs.filter(t =>
+        t.url && !t.url.startsWith('chrome://') && !t.url.startsWith('chrome-extension://')
+      ).map(t => ({
+        id: t.id,
+        title: t.title || '',
+        url: t.url,
+        host: (() => { try { return new URL(t.url).hostname.replace('www.', ''); } catch { return ''; } })()
+      }));
+
+      const response = await chrome.runtime.sendMessage({ action: 'ai-search', data: { query, tabs } }) || {};
+      if (!response.ok) throw new Error(response.error || 'AI search failed');
+      const results = response.result;
+
+      resultsEl.innerHTML = '';
+      if (!results.length) {
+        resultsEl.innerHTML = '<div style="font-size:11px;color:#888;padding:4px">No matches</div>';
+        return;
+      }
+
+      for (const r of results) {
+        const div = document.createElement('div');
+        div.className = 'ai-tab-item ai-search-result';
+        div.style.cursor = 'pointer';
+        div.innerHTML = `
+          <img src="chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(r.url)}&size=16" width="14" height="14" style="border-radius:2px">
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((r.title || r.host).slice(0, 35))}</span>
+          <span style="font-size:9px;color:#888">${Math.round(r.score * 100)}%</span>
+        `;
+        div.addEventListener('click', async () => {
+          await chrome.tabs.update(r.id, { active: true });
+        });
+        resultsEl.appendChild(div);
+      }
+    } catch (e) {
+      resultsEl.innerHTML = `<div style="font-size:11px;color:#ff6b6b;padding:4px">${e.message}</div>`;
+    }
+  }, 300);
 });
 
 // ─── INIT ───
