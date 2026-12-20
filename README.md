@@ -23,6 +23,18 @@ You have 50+ tabs open. Some are work, some are personal, some are that recipe y
 
 ---
 
+<p align="center">
+  <img src="screenshots/feature-auto-group.png" alt="Auto-Group Feature" width="750" />
+</p>
+
+---
+
+<p align="center">
+  <img src="screenshots/feature-popup.png" alt="Extension Features" width="750" />
+</p>
+
+---
+
 ## Features
 
 ### Auto Grouping
@@ -78,7 +90,7 @@ You have 50+ tabs open. Some are work, some are personal, some are that recipe y
 
 ### From Source (Developer Mode)
 ```bash
-git clone https://github.com/AnonCatalyst/TabFlow.git
+git clone https://github.com/TRckSploit/TabFlow.git
 ```
 1. Open Chrome → `chrome://extensions`
 2. Enable **Developer mode** (top right toggle)

@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1a2e"/>
+      <stop offset="100%" style="stop-color:#16213e"/>
+    </linearGradient>
+    <linearGradient id="popup-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#f8f9fa"/>
+      <stop offset="100%" style="stop-color:#e9ecef"/>
+    </linearGradient>
+    <linearGradient id="header-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#6366f1"/>
+      <stop offset="100%" style="stop-color:#a855f7"/>
+    </linearGradient>
+    <filter id="shadow2">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="500" fill="url(#bg2)" rx="12"/>
+
+  <!-- Title -->
+  <text x="400" y="40" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="20" font-weight="bold">Extension Popup — All Features</text>
+
+  <!-- Mock popup window -->
+  <rect x="50" y="60" width="280" height="400" rx="10" fill="url(#popup-bg)" filter="url(#shadow2)"/>
+
+  <!-- Header -->
+  <rect x="50" y="60" width="280" height="45" rx="10" fill="url(#header-grad)"/>
+  <rect x="50" y="85" width="280" height="20" fill="url(#header-grad)"/>
+  <text x="190" y="88" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="16" font-weight="bold">TabFlow</text>
+
+  <!-- Navigation tabs -->
+  <rect x="58" y="112" width="52" height="20" rx="10" fill="#6366f1"/>
+  <text x="84" y="126" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="8" font-weight="bold">Groups</text>
+  <rect x="114" y="112" width="42" height="20" rx="10" fill="#e0e0e0"/>
+  <text x="135" y="126" text-anchor="middle" fill="#666" font-family="Arial,sans-serif" font-size="8">Tabs</text>
+  <rect x="160" y="112" width="42" height="20" rx="10" fill="#e0e0e0"/>
+  <text x="181" y="126" text-anchor="middle" fill="#666" font-family="Arial,sans-serif" font-size="8">Focus</text>
+  <rect x="206" y="112" width="52" height="20" rx="10" fill="#e0e0e0"/>
+  <text x="232" y="126" text-anchor="middle" fill="#666" font-family="Arial,sans-serif" font-size="8">Rules</text>
+  <rect x="262" y="112" width="60" height="20" rx="10" fill="#e0e0e0"/>
+  <text x="292" y="126" text-anchor="middle" fill="#666" font-family="Arial,sans-serif" font-size="8">Settings</text>
+
+  <!-- Group items -->
+  <rect x="58" y="140" width="264" height="32" rx="6" fill="#fff" stroke="#eee" stroke-width="1"/>
+  <circle cx="74" cy="156" r="6" fill="#4285f4"/>
+  <text x="88" y="153" fill="#333" font-family="Arial,sans-serif" font-size="10" font-weight="bold">GitHub</text>
+  <text x="88" y="165" fill="#999" font-family="Arial,sans-serif" font-size="8">3 tabs</text>
+  <rect x="260" y="148" width="50" height="16" rx="8" fill="#e8f5e9"/>
+  <text x="285" y="160" text-anchor="middle" fill="#2e7d32" font-family="Arial,sans-serif" font-size="8">Expand</text>
+
+  <rect x="58" y="176" width="264" height="32" rx="6" fill="#fff" stroke="#eee" stroke-width="1"/>
+  <circle cx="74" cy="192" r="6" fill="#ea4335"/>
+  <text x="88" y="189" fill="#333" font-family="Arial,sans-serif" font-size="10" font-weight="bold">Gmail</text>
+  <text x="88" y="201" fill="#999" font-family="Arial,sans-serif" font-size="8">2 tabs</text>
+  <rect x="260" y="184" width="50" height="16" rx="8" fill="#e8f5e9"/>
+  <text x="285" y="196" text-anchor="middle" fill="#2e7d32" font-family="Arial,sans-serif" font-size="8">Expand</text>
+
+  <rect x="58" y="212" width="264" height="32" rx="6" fill="#fff" stroke="#eee" stroke-width="1"/>
+  <circle cx="74" cy="228" r="6" fill="#34a853"/>
+  <text x="88" y="225" fill="#333" font-family="Arial,sans-serif" font-size="10" font-weight="bold">YouTube</text>
+  <text x="88" y="237" fill="#999" font-family="Arial,sans-serif" font-size="8">4 tabs</text>
+  <rect x="260" y="220" width="50" height="16" rx="8" fill="#e8f5e9"/>
+  <text x="285" y="232" text-anchor="middle" fill="#2e7d32" font-family="Arial,sans-serif" font-size="8">Expand</text>
+
+  <rect x="58" y="248" width="264" height="32" rx="6" fill="#fff" stroke="#eee" stroke-width="1"/>
+  <circle cx="74" cy="264" r="6" fill="#a142f4"/>
+  <text x="88" y="261" fill="#333" font-family="Arial,sans-serif" font-size="10" font-weight="bold">LinkedIn</text>
+  <text x="88" y="273" fill="#999" font-family="Arial,sans-serif" font-size="8">2 tabs</text>
+  <rect x="260" y="256" width="50" height="16" rx="8" fill="#e8f5e9"/>
+  <text x="285" y="268" text-anchor="middle" fill="#2e7d32" font-family="Arial,sans-serif" font-size="8">Expand</text>
+
+  <!-- Action buttons -->
+  <rect x="58" y="295" width="126" height="28" rx="6" fill="#6366f1"/>
+  <text x="121" y="314" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="9" font-weight="bold">Collapse All</text>
+  <rect x="192" y="295" width="130" height="28" rx="6" fill="#fff" stroke="#6366f1" stroke-width="1"/>
+  <text x="257" y="314" text-anchor="middle" fill="#6366f1" font-family="Arial,sans-serif" font-size="9" font-weight="bold">Expand All</text>
+
+  <!-- Stale tabs section -->
+  <rect x="58" y="335" width="264" height="30" rx="6" fill="#fff3e0" stroke="#ff9800" stroke-width="1"/>
+  <text x="70" y="354" fill="#e65100" font-family="Arial,sans-serif" font-size="9" font-weight="bold">3 stale tabs (7+ days unused)</text>
+  <rect x="260" y="341" width="50" height="18" rx="9" fill="#ff9800"/>
+  <text x="285" y="354" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="8">Clean</text>
+
+  <!-- Memory usage -->
+  <rect x="58" y="372" width="264" height="30" rx="6" fill="#e8eaf6" stroke="#3f51b5" stroke-width="1"/>
+  <text x="70" y="391" fill="#283593" font-family="Arial,sans-serif" font-size="9" font-weight="bold">Memory: 342 MB across 14 tabs</text>
+  <rect x="58" y="398" width="264" height="4" rx="2" fill="#c5cae9"/>
+  <rect x="58" y="398" width="140" height="4" rx="2" fill="#3f51b5"/>
+
+  <!-- Settings toggle -->
+  <rect x="58" y="415" width="264" height="30" rx="6" fill="#fff" stroke="#eee" stroke-width="1"/>
+  <text x="70" y="434" fill="#333" font-family="Arial,sans-serif" font-size="9">Auto-grouping</text>
+  <rect x="280" y="423" width="30" height="16" rx="8" fill="#6366f1"/>
+  <circle cx="301" cy="431" r="6" fill="#fff"/>
+
+  <!-- RIGHT SIDE: Feature cards -->
+  <rect x="380" y="60" width="190" height="130" rx="10" fill="#1e1e36" filter="url(#shadow2)"/>
+  <rect x="380" y="60" width="190" height="6" rx="3" fill="#4285f4"/>
+  <text x="475" y="90" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13" font-weight="bold">Group Manager</text>
+  <text x="475" y="110" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">Collapse, expand, close</text>
+  <text x="475" y="125" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">or merge any group</text>
+  <text x="475" y="145" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">with one click</text>
+  <text x="475" y="175" text-anchor="middle" fill="#4285f4" font-family="Arial,sans-serif" font-size="20">📂</text>
+
+  <rect x="590" y="60" width="190" height="130" rx="10" fill="#1e1e36" filter="url(#shadow2)"/>
+  <rect x="590" y="60" width="190" height="6" rx="3" fill="#ea4335"/>
+  <text x="685" y="90" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13" font-weight="bold">Duplicate Finder</text>
+  <text x="685" y="110" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">Auto-detect duplicate tabs</text>
+  <text x="685" y="125" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">Keep one, close rest</text>
+  <text x="685" y="145" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">or move to group</text>
+  <text x="685" y="175" text-anchor="middle" fill="#ea4335" font-family="Arial,sans-serif" font-size="20">🔍</text>
+
+  <rect x="380" y="210" width="190" height="130" rx="10" fill="#1e1e36" filter="url(#shadow2)"/>
+  <rect x="380" y="210" width="190" height="6" rx="3" fill="#34a853"/>
+  <text x="475" y="240" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13" font-weight="bold">Focus Mode</text>
+  <text x="475" y="260" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">Hide groups to declutter</text>
+  <text x="475" y="275" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">Chrome. Unhide anytime</text>
+  <text x="475" y="295" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">from the popup</text>
+  <text x="475" y="325" text-anchor="middle" fill="#34a853" font-family="Arial,sans-serif" font-size="20">👁️</text>
+
+  <rect x="590" y="210" width="190" height="130" rx="10" fill="#1e1e36" filter="url(#shadow2)"/>
+  <rect x="590" y="210" width="190" height="6" rx="3" fill="#a855f7"/>
+  <text x="685" y="240" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13" font-weight="bold">SSO-Aware</text>
+  <text x="685" y="260" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">Login redirects stay in</text>
+  <text x="685" y="275" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">the right group. Works</text>
+  <text x="685" y="295" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">with any OAuth provider</text>
+  <text x="685" y="325" text-anchor="middle" fill="#a855f7" font-family="Arial,sans-serif" font-size="20">🔐</text>
+
+  <rect x="380" y="360" width="190" height="100" rx="10" fill="#1e1e36" filter="url(#shadow2)"/>
+  <rect x="380" y="360" width="190" height="6" rx="3" fill="#ff9800"/>
+  <text x="475" y="390" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13" font-weight="bold">Stale Tab Cleanup</text>
+  <text x="475" y="410" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">Identify unused tabs</text>
+  <text x="475" y="425" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">older than 7 days</text>
+  <text x="475" y="448" text-anchor="middle" fill="#ff9800" font-family="Arial,sans-serif" font-size="20">🧹</text>
+
+  <rect x="590" y="360" width="190" height="100" rx="10" fill="#1e1e36" filter="url(#shadow2)"/>
+  <rect x="590" y="360" width="190" height="6" rx="3" fill="#00bcd4"/>
+  <text x="685" y="390" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13" font-weight="bold">Memory Monitor</text>
+  <text x="685" y="410" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">Track RAM per group</text>
+  <text x="685" y="425" text-anchor="middle" fill="#aaa" font-family="Arial,sans-serif" font-size="10">visual usage bars</text>
+  <text x="685" y="448" text-anchor="middle" fill="#00bcd4" font-family="Arial,sans-serif" font-size="20">📊</text>
+</svg>

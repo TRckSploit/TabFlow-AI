@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4f46e5"/>
+      <stop offset="50%" style="stop-color:#7c3aed"/>
+      <stop offset="100%" style="stop-color:#a855f7"/>
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#bg)"/>
+
+  <!-- Tab group: 3 stacked rounded cards, staggered like browser tabs -->
+  <!-- Back tab (largest, most transparent) -->
+  <rect x="28" y="30" width="72" height="16" rx="8" fill="#fff" opacity="0.3"/>
+
+  <!-- Middle tab -->
+  <rect x="28" y="50" width="72" height="16" rx="8" fill="#fff" opacity="0.55"/>
+
+  <!-- Front tab (most opaque) -->
+  <rect x="28" y="70" width="72" height="16" rx="8" fill="#fff" opacity="0.9"/>
+
+  <!-- Small colored dots on front tab — representing grouped sites -->
+  <circle cx="42" cy="78" r="3.5" fill="#34d399"/>
+  <circle cx="52" cy="78" r="3.5" fill="#60a5fa"/>
+  <circle cx="62" cy="78" r="3.5" fill="#f472b6"/>
+
+  <!-- Subtle bracket on the right showing "grouped" -->
+  <path d="M 88 34 Q 96 34, 96 44 L 96 72 Q 96 82, 88 82" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+  <circle cx="96" cy="58" r="3" fill="#fff" opacity="0.7"/>
+</svg>
