@@ -18,6 +18,13 @@ function isAutomationTab(tabId) {
 
 function markOurGroup(groupId) {
   ourGroups.add(groupId);
+  chrome.storage.session.get('ourGroupIds', (r) => {
+    const ids = r.ourGroupIds || [];
+    if (!ids.includes(groupId)) {
+      ids.push(groupId);
+      chrome.storage.session.set({ ourGroupIds: ids });
+    }
+  });
 }
 
 function isOurGroup(groupId) {
@@ -41,10 +48,17 @@ chrome.webNavigation.onBeforeNavigate.addListener((details) => {
   }).catch(() => {});
 });
 
-// On startup, mark all existing groups as ours
-chrome.tabGroups.query({}).then(groups => {
-  groups.forEach(g => markOurGroup(g.id));
-}).catch(() => {});
+// On startup, restore our group IDs from session storage (NOT all groups)
+chrome.storage.session.get('ourGroupIds', (r) => {
+  const ids = r.ourGroupIds || [];
+  // Verify each stored group still exists, keep only valid ones
+  chrome.tabGroups.query({}).then(allGroups => {
+    const existingIds = new Set(allGroups.map(g => g.id));
+    const validIds = ids.filter(id => existingIds.has(id));
+    validIds.forEach(id => ourGroups.add(id));
+    chrome.storage.session.set({ ourGroupIds: validIds });
+  }).catch(() => {});
+});
 
 // ─── TRACK REFERER & ORIGIN HEADERS PER TAB ───
 // Stores the actual HTTP Referer/Origin for each tab's latest navigation
@@ -634,6 +648,11 @@ chrome.tabs.onCreated.addListener(async (tab) => {
     markAutomationTab(tab.id);
     return;
   }
+  // If the tab is ALREADY in a group at creation time, another extension placed it — don't touch
+  if (tab.groupId && tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE && !isOurGroup(tab.groupId)) {
+    markAutomationTab(tab.id);
+    return;
+  }
 
   // If this tab was opened from another tab, inherit its group
   const openerGroupId = tab.openerTabId ? await (async () => {
@@ -657,11 +676,17 @@ chrome.tabs.onCreated.addListener(async (tab) => {
           }
           // If tab is already in a group, don't touch it — another extension may own it
           if (updatedTab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
-            if (!isOurGroup(updatedTab.groupId)) { resolve(false); return; }
+            if (!isOurGroup(updatedTab.groupId)) {
+              markAutomationTab(updatedTab.id);
+            }
             resolve(true); return;
           }
 
-          // If opened from a grouped tab, put it in the opener's group first
+          // If opened from a grouped tab, check if it's our group
+          if (openerGroupId && !isOurGroup(openerGroupId)) {
+            markAutomationTab(updatedTab.id);
+            resolve(false); return;
+          }
           if (openerGroupId) {
             try {
               await chrome.tabGroups.get(openerGroupId);
