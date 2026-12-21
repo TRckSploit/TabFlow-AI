@@ -275,9 +275,15 @@ function isRedirectFlow(url) {
   } catch { return false; }
 }
 
+const DEFAULT_RULES = [
+  { name: 'Anthropic', domains: ['claude.ai', 'anthropic.com', 'console.anthropic.com'] },
+  { name: 'Google', domains: ['google.com', 'google.co.in', 'google.co.uk'] },
+  { name: 'Microsoft', domains: ['microsoft.com', 'live.com', 'outlook.com', 'office.com', 'office365.com'] }
+];
+
 async function getCustomRules() {
   const { customRules = [] } = await chrome.storage.local.get('customRules');
-  return customRules;
+  return [...DEFAULT_RULES, ...customRules];
 }
 
 function domainMatchesRule(domain, ruleDomains) {
@@ -718,7 +724,18 @@ chrome.tabs.onCreated.addListener(async (tab) => {
       }, delay);
     });
   };
-  if (await tryGroup(2000)) { recentlyCreatedTabs.delete(tab.id); return; }
+  // Quick check: wait 500ms, see if another extension claimed the tab
+  await new Promise(r => setTimeout(r, 500));
+  try {
+    const quickCheck = await chrome.tabs.get(tab.id);
+    if (quickCheck.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE && !isOurGroup(quickCheck.groupId)) {
+      markAutomationTab(tab.id);
+      recentlyCreatedTabs.delete(tab.id);
+      return;
+    }
+  } catch { recentlyCreatedTabs.delete(tab.id); return; }
+
+  if (await tryGroup(1500)) { recentlyCreatedTabs.delete(tab.id); return; }
   if (await tryGroup(2000)) { recentlyCreatedTabs.delete(tab.id); return; }
   await tryGroup(3000);
   recentlyCreatedTabs.delete(tab.id);
@@ -1486,6 +1503,7 @@ let dedupCooldown = new Set();
 
 async function autoDedupTab(tabId) {
   if (isAutomationTab(tabId)) return;
+  if (recentlyCreatedTabs.has(tabId)) return;
   if (dedupCooldown.has(tabId)) return;
   dedupCooldown.add(tabId);
   setTimeout(() => dedupCooldown.delete(tabId), 2000);
