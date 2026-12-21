@@ -1,6 +1,37 @@
 const GROUP_COLORS = ['blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
 let colorIndex = 0;
 
+// ─── AUTOMATION PROTECTION ───
+// Skip auto-grouping for tabs being controlled by other extensions (e.g. Claude in Chrome)
+const automationTabs = new Set();
+const AUTOMATION_GRACE_MS = 5000;
+
+function markAutomationTab(tabId) {
+  automationTabs.add(tabId);
+  setTimeout(() => automationTabs.delete(tabId), AUTOMATION_GRACE_MS);
+}
+
+function isAutomationTab(tabId) {
+  return automationTabs.has(tabId);
+}
+
+chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id) {
+    if (msg && msg.tabId) markAutomationTab(msg.tabId);
+  }
+});
+
+chrome.webNavigation.onBeforeNavigate.addListener((details) => {
+  if (details.frameId !== 0) return;
+  if (details.tabId < 0) return;
+  const tab = details.tabId;
+  chrome.tabs.get(tab).then(t => {
+    if (t && t.url && t.url.startsWith('chrome-extension://') && !t.url.startsWith('chrome-extension://' + chrome.runtime.id)) {
+      markAutomationTab(tab);
+    }
+  }).catch(() => {});
+});
+
 // ─── TRACK REFERER & ORIGIN HEADERS PER TAB ───
 // Stores the actual HTTP Referer/Origin for each tab's latest navigation
 const tabReferer = {};  // tabId → { referer: hostname, origin: hostname }
@@ -429,6 +460,7 @@ let movingTab = new Set();
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (!tab.url || tab.url.startsWith('chrome://') || tab.url.startsWith('chrome-extension://')) return;
   if (movingTab.has(tabId)) return;
+  if (isAutomationTab(tabId)) return;
 
   // Only act on URL change or page complete
   if (!changeInfo.url && changeInfo.status !== 'complete') return;
@@ -580,6 +612,12 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
 
 // Auto-group on new tab creation — try multiple times since pages load at different speeds
 chrome.tabs.onCreated.addListener(async (tab) => {
+  // Skip tabs created by other extensions / automation tools
+  if (tab.pendingUrl && tab.pendingUrl.startsWith('chrome-extension://') && !tab.pendingUrl.startsWith('chrome-extension://' + chrome.runtime.id)) {
+    markAutomationTab(tab.id);
+    return;
+  }
+
   // If this tab was opened from another tab, inherit its group
   const openerGroupId = tab.openerTabId ? await (async () => {
     try {
@@ -592,6 +630,7 @@ chrome.tabs.onCreated.addListener(async (tab) => {
     return new Promise(resolve => {
       setTimeout(async () => {
         try {
+          if (isAutomationTab(tab.id)) { resolve(false); return; }
           const settings = await getSettings();
           if (!settings.autoGroup) { resolve(false); return; }
 
@@ -1395,6 +1434,7 @@ async function cleanDuplicates() {
 let dedupCooldown = new Set();
 
 async function autoDedupTab(tabId) {
+  if (isAutomationTab(tabId)) return;
   if (dedupCooldown.has(tabId)) return;
   dedupCooldown.add(tabId);
   setTimeout(() => dedupCooldown.delete(tabId), 2000);
