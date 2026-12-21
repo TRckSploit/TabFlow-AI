@@ -824,8 +824,32 @@ async function snapshotAllGroups() {
 // Track which group each tab belongs to (since onRemoved doesn't tell us)
 const tabGroupMap = {};
 
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  const prevGroupId = tabGroupMap[tabId];
   if (tab.groupId !== undefined) tabGroupMap[tabId] = tab.groupId;
+
+  // Detect tabs that just became ungrouped (e.g. another extension released them)
+  if (prevGroupId && prevGroupId !== chrome.tabGroups.TAB_GROUP_ID_NONE
+      && tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE
+      && !movingTab.has(tabId) && !isAutomationTab(tabId) && !recentlyCreatedTabs.has(tabId)) {
+    const settings = await getSettings();
+    if (!settings.autoGroup) return;
+    // Wait a moment then auto-group the orphaned tab
+    setTimeout(async () => {
+      try {
+        const freshTab = await chrome.tabs.get(tabId);
+        if (freshTab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) return;
+        if (!freshTab.url || freshTab.url.startsWith('chrome://')) return;
+        const bestGroup = await findBestGroup(freshTab);
+        if (bestGroup) {
+          await chrome.tabs.group({ tabIds: [tabId], groupId: bestGroup.id });
+          await highlightGroup(bestGroup.id);
+        } else {
+          await createGroupForTab(tabId, freshTab.url);
+        }
+      } catch {}
+    }, 1000);
+  }
 });
 
 chrome.tabs.onAttached.addListener(async (tabId) => {
