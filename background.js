@@ -4,7 +4,8 @@ let colorIndex = 0;
 // ─── AUTOMATION PROTECTION ───
 // Skip auto-grouping for tabs being controlled by other extensions (e.g. Claude in Chrome)
 const automationTabs = new Set();
-const AUTOMATION_GRACE_MS = 5000;
+const AUTOMATION_GRACE_MS = 10000;
+const ourGroups = new Set();
 
 function markAutomationTab(tabId) {
   automationTabs.add(tabId);
@@ -13,6 +14,14 @@ function markAutomationTab(tabId) {
 
 function isAutomationTab(tabId) {
   return automationTabs.has(tabId);
+}
+
+function markOurGroup(groupId) {
+  ourGroups.add(groupId);
+}
+
+function isOurGroup(groupId) {
+  return ourGroups.has(groupId);
 }
 
 chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
@@ -31,6 +40,11 @@ chrome.webNavigation.onBeforeNavigate.addListener((details) => {
     }
   }).catch(() => {});
 });
+
+// On startup, mark all existing groups as ours
+chrome.tabGroups.query({}).then(groups => {
+  groups.forEach(g => markOurGroup(g.id));
+}).catch(() => {});
 
 // ─── TRACK REFERER & ORIGIN HEADERS PER TAB ───
 // Stores the actual HTTP Referer/Origin for each tab's latest navigation
@@ -384,6 +398,7 @@ async function createGroupForTab(tabId, url) {
 
     // Create a new group
     const groupId = await chrome.tabs.group({ tabIds: [tabId] });
+    markOurGroup(groupId);
     await chrome.tabGroups.update(groupId, {
       title: groupName,
       color: nextColor()
@@ -502,7 +517,8 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
     }
 
     // If tab is in a group and domain changed (or new tab doesn't belong), move it
-    if (tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE && shouldMove) {
+    // But never touch groups created by other extensions
+    if (tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE && shouldMove && isOurGroup(tab.groupId)) {
       // Get current group's hosts to compare
       const groupTabs = await chrome.tabs.query({ groupId: tab.groupId });
       const groupHosts = groupTabs.filter(t => t.id !== tabId).map(t => getFullHost(t.url));
@@ -560,8 +576,9 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.status === 'complete') {
     if (currentHost) await setLastHost(tabId, currentHost);
 
-    // If tab is in a group, check if it actually belongs there
-    if (tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
+    // If tab is in a group we own, check if it actually belongs there
+    // Never touch groups created by other extensions
+    if (tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE && isOurGroup(tab.groupId)) {
       if (!movingTab.has(tabId)) {
         const groupTabs = await chrome.tabs.query({ groupId: tab.groupId });
         const otherTabs = groupTabs.filter(t => t.id !== tabId);
@@ -638,7 +655,9 @@ chrome.tabs.onCreated.addListener(async (tab) => {
           if (!updatedTab.url || updatedTab.url.startsWith('chrome://') || updatedTab.url.startsWith('chrome-extension://')) {
             resolve(false); return;
           }
+          // If tab is already in a group, don't touch it — another extension may own it
           if (updatedTab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
+            if (!isOurGroup(updatedTab.groupId)) { resolve(false); return; }
             resolve(true); return;
           }
 
