@@ -6,6 +6,7 @@ let colorIndex = 0;
 const automationTabs = new Set();
 const AUTOMATION_GRACE_MS = 10000;
 const ourGroups = new Set();
+const recentlyCreatedTabs = new Set(); // tabs onCreated is still handling
 
 function markAutomationTab(tabId) {
   automationTabs.add(tabId);
@@ -490,6 +491,8 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (!tab.url || tab.url.startsWith('chrome://') || tab.url.startsWith('chrome-extension://')) return;
   if (movingTab.has(tabId)) return;
   if (isAutomationTab(tabId)) return;
+  // If onCreated is still handling this tab (waiting for its tryGroup delays), skip
+  if (recentlyCreatedTabs.has(tabId)) return;
 
   // Only act on URL change or page complete
   if (!changeInfo.url && changeInfo.status !== 'complete') return;
@@ -654,6 +657,9 @@ chrome.tabs.onCreated.addListener(async (tab) => {
     return;
   }
 
+  // Mark as recently created so onUpdated doesn't double-handle it
+  recentlyCreatedTabs.add(tab.id);
+
   // If this tab was opened from another tab, inherit its group
   const openerGroupId = tab.openerTabId ? await (async () => {
     try {
@@ -712,9 +718,10 @@ chrome.tabs.onCreated.addListener(async (tab) => {
       }, delay);
     });
   };
-  if (await tryGroup(1000)) return;
-  if (await tryGroup(2000)) return;
-  await tryGroup(2000);
+  if (await tryGroup(2000)) { recentlyCreatedTabs.delete(tab.id); return; }
+  if (await tryGroup(2000)) { recentlyCreatedTabs.delete(tab.id); return; }
+  await tryGroup(3000);
+  recentlyCreatedTabs.delete(tab.id);
 });
 
 let merging = false;
